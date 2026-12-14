@@ -1,0 +1,11 @@
+.git
+.github
+venv
+env
+__pycache__
+uploads
+results
+frontend
+*.pt
+test_*.jpg
+docs

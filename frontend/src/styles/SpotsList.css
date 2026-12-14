@@ -1,0 +1,60 @@
+.spots-list {
+  margin-top: 30px;
+}
+
+.spots-list h3 {
+  margin-bottom: 20px;
+  color: #333;
+  font-size: 1.5em;
+}
+
+.spots-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 15px;
+}
+
+.spot-card {
+  padding: 15px;
+  border-radius: 10px;
+  border: 2px solid;
+  transition: all 0.3s ease;
+}
+
+.spot-card.available {
+  background: #d1fae5;
+  border-color: #10b981;
+  color: #065f46;
+}
+
+.spot-card.occupied {
+  background: #fee2e2;
+  border-color: #ef4444;
+  color: #991b1b;
+}
+
+.spot-card h4 {
+  margin-bottom: 10px;
+  font-size: 1.2em;
+}
+
+.spot-card p {
+  font-size: 0.9em;
+  margin: 5px 0;
+  opacity: 0.9;
+}
+
+.status {
+  font-weight: bold;
+}
+
+.confidence {
+  font-size: 0.85em;
+}
+
+@media (max-width: 768px) {
+  .spots-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
