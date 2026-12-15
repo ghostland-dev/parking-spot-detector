@@ -1,15 +1,16 @@
-# 🅿️ Parking Spot Detector
+# Parking Spot Detector
 
 Drop any photo of a car park (**aerial or angled, portrait or landscape, cars close up or far away**) and get the number of **free** and **occupied** spots, drawn on the image.
 Two YOLO11 models find the vehicles, rows of parked cars are rebuilt, and every gap that fits a car becomes a free spot.
 It runs **in your browser** (ONNX Runtime Web), and the same engine runs in Python behind a Flask API.
 
-[![Try it in your browser](https://img.shields.io/badge/▶%20Try%20it-GitHub%20Pages-2ea44f)](https://ghostland-dev.github.io/parking-spot-detector/)
+[![Try it in your browser](https://img.shields.io/badge/Live%20demo-GitHub%20Pages-2ea44f?logo=githubpages&logoColor=white)](https://ghostland-dev.github.io/parking-spot-detector/)
 [![Showcase](https://img.shields.io/badge/All%20projects-GitHub%20Pages-blue)](https://ghostland-dev.github.io/opencv-projects/)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB)
 ![License](https://img.shields.io/badge/license-AGPL--3.0-green)
 
 ![Rows of parked cars at an angle: occupied spots in red, inferred free spots in green](docs/result.jpg)
+[![Author](https://img.shields.io/badge/Author-Ismail%20Mouyahada-0A66C2?logo=linkedin&logoColor=white)](https://www.linkedin.com/in/ismail-mouyahada)
 
 ---
 
@@ -18,9 +19,9 @@ It runs **in your browser** (ONNX Runtime Web), and the same engine runs in Pyth
 **In your browser:** [ghostland-dev.github.io/parking-spot-detector](https://ghostland-dev.github.io/parking-spot-detector/).
 Pick one of the sample car parks or drop your own photo. Nothing is uploaded: the models (~20 MB) are downloaded once and run on your machine, on the GPU when your browser supports WebGPU.
 
-- 🎯 **Guess first:** lock in how many free spots you see, then see if you beat the AI. Close guesses build a streak and earn XP and badges.
-- ✨ **Smart rows**, ▦ **Grid** or ✏️ **Draw**: switch how spots are built. Click any spot to correct it.
-- ⬇ Export the annotated image (PNG) or every spot and vehicle as JSON.
+- **Guess first:** lock in how many free spots you see, then see if you beat the AI. Close guesses build a streak and earn XP and badges.
+- **Smart rows**, **Grid** or **Draw**: switch how spots are built. Click any spot to correct it.
+- Export the annotated image (PNG) or every spot and vehicle as JSON.
 
 **Locally with Docker** (same page plus the API):
 
@@ -133,4 +134,10 @@ Python · OpenCV · ONNX Runtime (Python and Web) · Ultralytics YOLO11 / YOLO11
 
 ---
 
-Made by **Ismail Mouyahada** · [GitHub](https://github.com/ghostland-dev)
+## Author
+
+**Ismail Mouyahada**, software engineer and DevOps engineer: CI/CD, Kubernetes, cloud platforms and open-source security tools. Open to DevOps, platform engineering and software roles.
+
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-ismail--mouyahada-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/ismail-mouyahada)
+[![GitHub](https://img.shields.io/badge/GitHub-ghostland--dev-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/ghostland-dev)
+[![Website](https://img.shields.io/badge/Website-ismail--mouyahada.com-111111?style=for-the-badge&logo=googlechrome&logoColor=white)](https://www.ismail-mouyahada.com)

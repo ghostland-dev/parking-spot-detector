@@ -69,7 +69,10 @@
   .stage canvas { display:block; width:100%; height:auto; touch-action:pan-y; }
   .stage.drawing canvas { cursor:crosshair; touch-action:none; }
   .empty { padding:40px 20px; text-align:center; color:var(--muted); max-width:420px; }
-  .empty .big { font-size:44px; }
+  .empty .big { display:inline-grid; place-items:center; width:72px; height:72px; border-radius:20px; color:var(--accent); background:color-mix(in srgb,var(--accent) 12%,transparent); margin-bottom:6px; }
+  .empty .big .ic { width:36px; height:36px; }
+  .dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:4px; vertical-align:1px; }
+  .panel h3 .ic { color:var(--accent); }
   .scan { position:absolute; inset:0; pointer-events:none; display:none; }
   .scan.on { display:block; }
   .scan::before { content:""; position:absolute; left:0; right:0; height:22%; top:-22%;
@@ -120,9 +123,9 @@
 <main>
   <section class="hero">
     <div class="eyebrow">
-      <span class="chip">🔒 <b>Runs in your browser</b> · nothing is uploaded</span>
-      <span class="chip">🛰️ Aerial · 📷 angled · ↕️ portrait · 🔭 far away</span>
-      <span class="chip" id="engineChip">⏳ Loading AI models…</span>
+      <span class="chip"><i data-i="lock"></i> <b>Runs in your browser</b> · nothing is uploaded</span>
+      <span class="chip"><i data-i="satellite"></i> Aerial · <i data-i="camera"></i> angled · <i data-i="rectangle-vertical"></i> portrait · <i data-i="telescope"></i> far away</span>
+      <span class="chip" id="engineChip"><i data-i="cpu"></i> Loading AI models…</span>
     </div>
     <h1>How many spots are <em>free</em>?</h1>
     <p class="lead">Drop any photo of a car park. Two YOLO models find every vehicle, rows of parked cars are rebuilt, and each gap becomes a free spot. Try a sample, guess the answer, and see if you beat the AI.</p>
@@ -132,7 +135,7 @@
     <h2 id="s1"><span class="num">1</span> Pick a car park</h2>
     <div class="samples" id="samples"></div>
     <div class="drop" id="drop" role="button" tabindex="0" aria-label="Choose your own photo">
-      <span>📁 <b>Drop your own photo</b>, paste it (Ctrl+V), or click to browse</span>
+      <span><i data-i="image-up"></i> <b>Drop your own photo</b>, paste it (Ctrl+V), or click to browse</span>
       <span class="chip">JPG · PNG · WebP · any size</span>
       <input type="file" id="file" accept="image/*" hidden>
     </div>
@@ -142,18 +145,18 @@
     <div class="card viewer">
       <div class="toolbar" role="toolbar" aria-label="View options">
         <div class="seg" role="group" aria-label="Spot layout">
-          <button type="button" data-mode="rows" aria-pressed="true" title="Rebuild rows from the parked cars">✨ Smart rows</button>
-          <button type="button" data-mode="grid" aria-pressed="false" title="The original fixed grid">▦ Grid</button>
-          <button type="button" data-mode="draw" aria-pressed="false" title="Drag on the image to draw your own spots">✏️ Draw</button>
+          <button type="button" data-mode="rows" aria-pressed="true" title="Rebuild rows from the parked cars"><i data-i="sparkles"></i> Smart rows</button>
+          <button type="button" data-mode="grid" aria-pressed="false" title="The original fixed grid"><i data-i="grid-3x3"></i> Grid</button>
+          <button type="button" data-mode="draw" aria-pressed="false" title="Drag on the image to draw your own spots"><i data-i="pencil"></i> Draw</button>
         </div>
         <label class="toggle"><input type="checkbox" id="showVeh" checked> Vehicles</label>
         <label class="toggle"><input type="checkbox" id="showNum"> Numbers</label>
         <span style="flex:1"></span>
-        <button class="btn" id="dlPng" type="button" disabled title="Download the annotated image">⬇ PNG</button>
+        <button class="btn" id="dlPng" type="button" disabled title="Download the annotated image"><i data-i="download"></i> PNG</button>
         <button class="btn" id="dlJson" type="button" disabled title="Download spots and vehicles as JSON">{ } JSON</button>
       </div>
       <div class="stage" id="stage">
-        <div class="empty" id="empty"><div class="big">🅿️</div><p><b>Pick a sample above</b> or drop a photo to start.<br>Aerial, angled CCTV, street parking: all welcome.</p></div>
+        <div class="empty" id="empty"><div class="big"><i data-i="square-parking"></i></div><p><b>Pick a sample above</b> or drop a photo to start.<br>Aerial, angled CCTV, street parking: all welcome.</p></div>
         <canvas id="cv" hidden></canvas>
         <div class="scan" id="scan"><div class="tile" id="tile"></div></div>
         <div class="tip" id="tip"></div>
@@ -164,7 +167,7 @@
 
     <aside class="side">
       <div class="card panel game" id="game">
-        <h3>🎯 Guess first</h3>
+        <h3><i data-i="target"></i> Guess first</h3>
         <div id="gameAsk">
           <p class="streak" style="margin:0">How many <b>free</b> spots do you see? Lock in a guess before the AI answers.</p>
           <div class="guess">
@@ -173,7 +176,7 @@
             <button class="btn" type="button" id="gPlus" aria-label="Raise guess">+</button>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button class="btn primary" type="button" id="go" disabled>🔍 Lock guess &amp; analyse</button>
+            <button class="btn primary" type="button" id="go" disabled><i data-i="search"></i> Lock guess &amp; analyse</button>
             <button class="btn" type="button" id="skip" disabled>Skip</button>
           </div>
         </div>
@@ -182,7 +185,7 @@
       </div>
 
       <div class="card panel">
-        <h3>📊 Results</h3>
+        <h3><i data-i="chart-column"></i> Results</h3>
         <div class="stats">
           <div class="stat free"><b id="sFree">–</b><span>free spots</span></div>
           <div class="stat busy"><b id="sBusy">–</b><span>occupied</span></div>
@@ -198,22 +201,22 @@
       </div>
 
       <details class="card panel more">
-        <summary>⚙️ Fine-tune</summary>
+        <summary><i data-i="sliders-horizontal"></i> Fine-tune</summary>
         <label for="conf">Vehicle confidence <b id="confV">0.20</b></label>
         <input type="range" id="conf" min="0.05" max="0.8" step="0.05" value="0.2">
         <label for="zoomIn">Zoom-in passes <b id="zoomV">Auto</b></label>
         <select id="zoomIn" class="btn" style="width:100%"><option value="auto">Auto (when vehicles look small)</option><option value="on">Always (slower, finds far cars)</option><option value="off">Off (fastest)</option></select>
         <p class="hint">Changing these re-runs the detection.</p>
-        <button class="btn" type="button" id="rerun" disabled style="width:100%">↻ Re-run detection</button>
+        <button class="btn" type="button" id="rerun" disabled style="width:100%"><i data-i="refresh-cw"></i> Re-run detection</button>
       </details>
     </aside>
   </section>
 
   <section class="how" aria-label="How it works">
-    <div class="card"><h4>🚗 Two detectors</h4><p>YOLO11 (COCO) sees cars from the ground or at an angle. YOLO11-OBB, trained on aerial images, finds rotated cars from above.</p></div>
-    <div class="card"><h4>🔭 Near and far</h4><p>Tiny, distant cars get extra zoomed-in passes on overlapping tiles. Close-up drone shots get a zoomed-out pass.</p></div>
-    <div class="card"><h4>📏 Rows → free spots</h4><p>Parked cars that line up form a row. A gap that fits one or more cars becomes free spots, rotated and sized like their neighbours.</p></div>
-    <div class="card"><h4>✏️ You're in control</h4><p>Switch to the grid, draw your own spots (scored by overlap), or click a spot to correct it.</p></div>
+    <div class="card"><h4><i data-i="car"></i> Two detectors</h4><p>YOLO11 (COCO) sees cars from the ground or at an angle. YOLO11-OBB, trained on aerial images, finds rotated cars from above.</p></div>
+    <div class="card"><h4><i data-i="telescope"></i> Near and far</h4><p>Tiny, distant cars get extra zoomed-in passes on overlapping tiles. Close-up drone shots get a zoomed-out pass.</p></div>
+    <div class="card"><h4><i data-i="ruler"></i> Rows → free spots</h4><p>Parked cars that line up form a row. A gap that fits one or more cars becomes free spots, rotated and sized like their neighbours.</p></div>
+    <div class="card"><h4><i data-i="pencil"></i> You're in control</h4><p>Switch to the grid, draw your own spots (scored by overlap), or click a spot to correct it.</p></div>
   </section>
 
   <footer>
@@ -228,7 +231,7 @@
 (() => {
   const $ = id => document.getElementById(id);
   const E = window.ParkingEngine;
-  Arcade.init({ project: "parking", title: "🅿️ Parking Spot Detector", accent: getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#2563eb" });
+  Arcade.init({ project: "parking", title: "Parking Spot Detector", accent: getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#2563eb" });
 
   const SAMPLES = [
     { id: "aerial-landscape", title: "Drone view", sub: "Landscape · 4 rows" },
@@ -247,14 +250,14 @@
   worker.onmessage = ({ data }) => {
     if (data.type === "loaded") {
       ready = true; provider = data.provider;
-      $("engineChip").innerHTML = provider === "webgpu" ? "⚡ <b>GPU</b> acceleration on" : "✅ <b>AI ready</b> (CPU)";
+      $("engineChip").innerHTML = provider === "webgpu" ? Arcade.icon("zap") + " <b>GPU</b> acceleration on" : Arcade.icon("circle-check") + " <b>AI ready</b> (CPU)";
       say(work ? "Ready. Lock in your guess, or skip." : "Models ready. Pick a car park.");
       syncButtons();
     } else if (data.type === "step") job && job.step(data);
     else if (data.type === "result") job && job.done(data.result);
     else if (data.type === "error") {
       if (job) job.fail(new Error(data.error));
-      else { $("engineChip").textContent = "⚠️ Models failed to load"; say("Could not load the models: " + data.error, true); }
+      else { $("engineChip").innerHTML = Arcade.icon("triangle-alert") + " Models failed to load"; say("Could not load the models: " + data.error, true); }
     }
   };
   worker.postMessage({ type: "load", base: "model/" });
@@ -389,8 +392,9 @@
     $("sFree").textContent = free; $("sBusy").textContent = total - free; $("sTotal").textContent = total; $("sVeh").textContent = det ? det.vehicles.length : "–";
     const pct = total ? free / total : 0;
     $("meter").style.width = (pct * 100).toFixed(1) + "%"; $("pct").textContent = total ? Math.round(pct * 100) + "% free" : "–";
-    $("verdict").textContent = !total ? (mode === "draw" ? "Drag on the image to draw spots." : "No parking rows found. Try Grid or Draw.")
-      : pct === 0 ? "🚫 Full. Try another car park." : pct < 0.1 ? "🟠 Almost full. Be quick!" : pct < 0.4 ? "🟡 Some spots left." : "🟢 Plenty of room.";
+    const dot = c => `<span class="dot" style="background:${c}"></span>`;
+    $("verdict").innerHTML = !total ? (mode === "draw" ? "Drag on the image to draw spots." : "No parking rows found. Try Grid or Draw.")
+      : pct === 0 ? dot("#dc2626") + "Full. Try another car park." : pct < 0.1 ? dot("#ea580c") + "Almost full. Be quick!" : pct < 0.4 ? dot("#ca8a04") + "Some spots left." : dot("#16a34a") + "Plenty of room.";
   }
 
   // ---------- interaction: hover, click to toggle, draw ----------
@@ -404,7 +408,7 @@
     if (s) {
       const r = cv.getBoundingClientRect(), st = $("stage").getBoundingClientRect();
       tip.style.display = "block"; tip.style.left = e.clientX - st.left + "px"; tip.style.top = e.clientY - st.top + "px";
-      tip.textContent = `Spot #${s.n} · ${s.status === "free" ? "🟢 free" : "🔴 occupied"}${s.inferred ? " (inferred gap)" : ""}${s.manual ? " · edited" : ""} — click to switch`;
+      tip.innerHTML = `Spot #${s.n} · ${s.status === "free" ? '<span class="dot" style="background:#16a34a"></span>free' : '<span class="dot" style="background:#dc2626"></span>occupied'}${s.inferred ? " (inferred gap)" : ""}${s.manual ? " · edited" : ""} — click to switch`;
       cv.style.cursor = mode === "draw" ? "crosshair" : "pointer";
     } else { tip.style.display = "none"; cv.style.cursor = mode === "draw" ? "crosshair" : ""; }
     render(s);
@@ -463,28 +467,28 @@
   function resetGame() { $("gameAsk").style.display = ""; $("gameResult").className = "result"; pendingGuess = null; showStreak(); }
   function showStreak() {
     const s = Arcade.get("park-streak"), best = Arcade.get("park-best"), played = Arcade.get("park-played");
-    $("streak").textContent = played ? `🔥 Streak: ${s} · 🏅 Best: ${best} · 🎮 Played: ${played}` : "Close guesses build a streak 🔥";
+    $("streak").innerHTML = played ? `${Arcade.icon("flame")} Streak: ${s} · ${Arcade.icon("medal")} Best: ${best} · ${Arcade.icon("gamepad-2")} Played: ${played}` : `${Arcade.icon("flame")} Close guesses build a streak`;
   }
   showStreak();
   function reward(free) {
     Arcade.xp(10, "Car park analysed");
     Arcade.badge("park-first");
     if (det.aerial) Arcade.badge("park-birdseye");
-    if (pendingGuess === null) { $("gameResult").className = "result show"; $("gameResult").innerHTML = `The AI counted <b>${free}</b> free spots. Guess next time to earn points!<br><button class="btn" style="margin-top:8px" id="again">↻ Play again</button>`; $("again").onclick = resetGame; return; }
+    if (pendingGuess === null) { $("gameResult").className = "result show"; $("gameResult").innerHTML = `The AI counted <b>${free}</b> free spots. Guess next time to earn points!<br><button class="btn" style="margin-top:8px" id="again">${Arcade.icon("refresh-cw")} Play again</button>`; $("again").onclick = resetGame; return; }
     const g = pendingGuess, diff = Math.abs(g - free), tol = Math.max(1, Math.round(free * 0.15));
-    let pts, title;
-    if (diff === 0) { pts = 50; title = "🦅 Exact! Eagle eye."; Arcade.badge("park-eagle"); }
-    else if (diff <= tol) { pts = 25; title = "🎯 So close!"; }
-    else if (diff <= tol * 3) { pts = 10; title = "👍 Not bad."; }
-    else { pts = 3; title = "🙈 Way off — the AI wins this one."; }
+    let pts, title, ic;
+    if (diff === 0) { pts = 50; ic = "crosshair"; title = "Exact! Eagle eye."; Arcade.badge("park-eagle"); }
+    else if (diff <= tol) { pts = 25; ic = "target"; title = "So close!"; }
+    else if (diff <= tol * 3) { pts = 10; ic = "thumbs-up"; title = "Not bad."; }
+    else { pts = 3; ic = "circle-x"; title = "Way off — the AI wins this one."; }
     Arcade.stat("park-played");
     const streak = pts >= 25 ? Arcade.stat("park-streak") : Arcade.stat("park-streak", -Arcade.get("park-streak"));
     if (streak > Arcade.get("park-best")) Arcade.stat("park-best", streak - Arcade.get("park-best"));
     if (streak >= 3) Arcade.badge("park-streak");
-    Arcade.xp(pts, title.replace(/^\S+\s/, ""));
+    Arcade.xp(pts, title);
     $("gameResult").className = "result show";
-    $("gameResult").innerHTML = `<b>${title}</b><br>You said <b>${g}</b>, the AI found <b>${free}</b> free spots. <b>+${pts} XP</b>${streak >= 2 ? ` · 🔥 ${streak} in a row` : ""}<br>
-      <span class="streak">Disagree? Click spots to correct the AI.</span><br><button class="btn" style="margin-top:8px" id="again">↻ Play again</button>`;
+    $("gameResult").innerHTML = `<b>${Arcade.icon(ic)} ${title}</b><br>You said <b>${g}</b>, the AI found <b>${free}</b> free spots. <b>+${pts} XP</b>${streak >= 2 ? ` · ${Arcade.icon("flame")} ${streak} in a row` : ""}<br>
+      <span class="streak">Disagree? Click spots to correct the AI.</span><br><button class="btn" style="margin-top:8px" id="again">${Arcade.icon("refresh-cw")} Play again</button>`;
     $("again").onclick = () => { resetGame(); $("gVal").focus(); };
     showStreak();
   }

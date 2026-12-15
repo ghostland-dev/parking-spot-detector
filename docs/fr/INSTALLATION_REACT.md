@@ -1,6 +1,6 @@
 # Installation du Frontend React
 
-## 📋 Prérequis
+## Prérequis
 
 - Node.js (version 14 ou supérieure)
 - npm (généralement inclus avec Node.js)
@@ -11,7 +11,7 @@ node --version
 npm --version
 ```
 
-## 🚀 Installation
+## Installation
 
 ### 1. Installer les dépendances React
 
@@ -36,7 +36,7 @@ L'application React sera accessible sur `http://localhost:3000`
 
 **Note:** Le proxy est configuré pour rediriger les appels API vers `http://localhost:5000` (votre API Flask).
 
-## 🔧 Configuration
+## Configuration
 
 ### Mode Développement
 
@@ -68,7 +68,7 @@ python app.py
 
 L'application sera accessible sur `http://localhost:5000` et servira automatiquement le frontend React.
 
-## 📁 Structure du Frontend
+## Structure du Frontend
 
 ```
 frontend/
@@ -88,18 +88,18 @@ frontend/
 └── README.md               # Documentation
 ```
 
-## 🎨 Fonctionnalités
+## Fonctionnalités
 
-- ✅ Upload d'images (clic ou glisser-déposer)
-- ✅ Options de détection configurables
-- ✅ Affichage des statistiques en temps réel
-- ✅ Visualisation des résultats avec points de couleur
-- ✅ Liste détaillée des places
-- ✅ Design responsive et moderne
-- ✅ Gestion des erreurs
-- ✅ Animations et transitions fluides
+- Upload d'images (clic ou glisser-déposer)
+- Options de détection configurables
+- Affichage des statistiques en temps réel
+- Visualisation des résultats avec points de couleur
+- Liste détaillée des places
+- Design responsive et moderne
+- Gestion des erreurs
+- Animations et transitions fluides
 
-## 🔗 Communication avec l'API
+## Communication avec l'API
 
 Le frontend communique avec l'API Flask via :
 - `POST /api/detect` - Détection des places de parking
@@ -107,7 +107,7 @@ Le frontend communique avec l'API Flask via :
 
 Le proxy dans `package.json` redirige automatiquement les appels vers `http://localhost:5000`.
 
-## 🐛 Dépannage
+## Dépannage
 
 ### Erreur: "Cannot find module"
 ```bash
@@ -125,7 +125,7 @@ Vérifiez que l'API Flask est bien démarrée sur le port 5000 :
 curl http://localhost:5000/api/health
 ```
 
-## 📦 Build pour Production
+## Build pour Production
 
 ```bash
 cd frontend
@@ -134,7 +134,7 @@ npm run build
 
 Les fichiers optimisés seront dans `frontend/build/` et seront automatiquement servis par Flask.
 
-## 🎯 Prochaines Étapes
+## Prochaines Étapes
 
 1. Installer les dépendances : `cd frontend && npm install`
 2. Démarrer l'API Flask : `python app.py`

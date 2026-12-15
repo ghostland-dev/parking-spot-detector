@@ -1,6 +1,6 @@
 # Guide d'Utilisation - Parking Detector
 
-## 🚀 Démarrage Rapide
+## Démarrage Rapide
 
 ### 1. Activer l'environnement virtuel
 ```bash
@@ -18,17 +18,17 @@ L'application sera accessible sur `http://localhost:5000`
 1. Ouvrez votre navigateur sur `http://localhost:5000`
 2. Cliquez ou glissez-déposez une image de parking
 3. Choisissez les options :
-   - ✅ Détection automatique des places
-   - ✅ Afficher les véhicules détectés (optionnel)
+   - Détection automatique des places
+   - Afficher les véhicules détectés (optionnel)
    - Style de visualisation : Points de couleur (recommandé) ou Rectangles
 4. Cliquez sur "Détecter les places de parking"
 
-## 📊 Comprendre les Résultats
+## Comprendre les Résultats
 
 ### Points de Couleur
-- 🔴 **Point Rouge** : Place occupée avec haute confiance
-- 🟢 **Point Vert** : Place libre/disponible
-- 🟡 **Point Jaune** : Place occupée avec faible confiance (statut ambigu)
+- **Point Rouge** : Place occupée avec haute confiance
+- **Point Vert** : Place libre/disponible
+- **Point Jaune** : Place occupée avec faible confiance (statut ambigu)
 
 ### Statistiques Affichées
 - **Places totales** : Nombre total de places détectées
@@ -36,7 +36,7 @@ L'application sera accessible sur `http://localhost:5000`
 - **Places occupées** : Nombre de places prises
 - **Taux de disponibilité** : Pourcentage de places libres
 
-## 🔧 Paramètres Avancés
+## Paramètres Avancés
 
 ### Via l'API
 
@@ -55,7 +55,7 @@ curl -X POST \
 - `show_vehicles`: true/false - Afficher les rectangles des véhicules
 - `style`: points/rectangles - Style de visualisation
 
-## 🎯 Améliorer la Précision
+## Améliorer la Précision
 
 ### Pour de meilleurs résultats:
 1. **Utilisez des images de bonne qualité** (résolution minimale recommandée: 800x600)
@@ -75,7 +75,7 @@ occupation_threshold = 0.15  # Plus bas = plus sensible
 conf_threshold = 0.2  # Plus bas = détecte plus de véhicules
 ```
 
-## 🐛 Dépannage
+## Dépannage
 
 ### Problème: Aucune place détectée
 - Vérifiez que l'image est valide
@@ -94,20 +94,20 @@ python app.py 5001
 PORT=5001 python app.py
 ```
 
-## 📝 Notes Importantes
+## Notes Importantes
 
 - YOLO est entraîné sur des vues latérales de voitures, donc la détection peut être moins précise avec des vues aériennes
 - Le système divise automatiquement l'image en grille si aucune ligne n'est détectée
 - Pour une précision maximale, définissez manuellement les places de parking
 
-## 🔄 Mise à Jour
+## Mise à Jour
 
 Pour mettre à jour les dépendances:
 ```bash
 pip install --upgrade -r requirements.txt
 ```
 
-## 📞 Support
+## Support
 
 En cas de problème, vérifiez:
 1. Les logs dans le terminal

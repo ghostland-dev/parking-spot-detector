@@ -2,14 +2,14 @@
 
 Interface React moderne pour le système de détection de places de parking.
 
-## 🚀 Installation
+## Installation
 
 ```bash
 cd frontend
 npm install
 ```
 
-## 🎯 Démarrage
+## Démarrage
 
 ```bash
 npm start
@@ -17,7 +17,7 @@ npm start
 
 L'application sera accessible sur `http://localhost:3000`
 
-## 📦 Build pour Production
+## Build pour Production
 
 ```bash
 npm run build
@@ -25,7 +25,7 @@ npm run build
 
 Les fichiers optimisés seront dans le dossier `build/`
 
-## 🔧 Configuration
+## Configuration
 
 Le proxy est configuré pour pointer vers `http://localhost:5000` (API Flask).
 
@@ -37,7 +37,7 @@ Pour changer l'URL de l'API, modifiez le fichier `package.json` :
 
 Ou modifiez directement les appels API dans les composants.
 
-## 📁 Structure
+## Structure
 
 ```
 frontend/
@@ -63,17 +63,17 @@ frontend/
 └── package.json
 ```
 
-## 🎨 Fonctionnalités
+## Fonctionnalités
 
-- ✅ Upload d'images (clic ou glisser-déposer)
-- ✅ Options de détection configurables
-- ✅ Affichage des statistiques en temps réel
-- ✅ Visualisation des résultats avec points de couleur
-- ✅ Liste détaillée des places
-- ✅ Design responsive et moderne
-- ✅ Gestion des erreurs
+- Upload d'images (clic ou glisser-déposer)
+- Options de détection configurables
+- Affichage des statistiques en temps réel
+- Visualisation des résultats avec points de couleur
+- Liste détaillée des places
+- Design responsive et moderne
+- Gestion des erreurs
 
-## 🔗 Intégration avec l'API Flask
+## Intégration avec l'API Flask
 
 L'application communique avec l'API Flask via les endpoints :
 - `POST /api/detect` - Détection des places de parking

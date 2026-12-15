@@ -57,7 +57,7 @@ function App() {
         
         {error && (
           <div className="error-message">
-            <span>⚠️</span> {error}
+            <strong>Error:</strong> {error}
           </div>
         )}
 
