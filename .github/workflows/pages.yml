@@ -3,7 +3,7 @@ name: Deploy demo to GitHub Pages
 on:
   push:
     branches: [main]
-    paths: [site/**, .github/workflows/pages.yml]
+    paths: [site/**, export_models.py, requirements-export.txt, .github/workflows/pages.yml]
   workflow_dispatch:
 
 permissions:
@@ -26,16 +26,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Export YOLOv8n to ONNX
+      - name: Export YOLO11n and YOLO11n-OBB to ONNX
         run: |
-          pip install torch --index-url https://download.pytorch.org/whl/cpu
-          pip install ultralytics onnx onnxslim
-          yolo export model=yolov8n.pt format=onnx imgsz=640 opset=12 simplify=True
+          pip install -r requirements-export.txt
+          MODEL_DIR=_site/model python export_models.py
       - name: Build site
         run: |
-          mkdir -p _site/model
           cp -r site/. _site/
-          mv yolov8n.onnx _site/model/
           touch _site/.nojekyll
           ls -la _site _site/model
       - uses: actions/configure-pages@v5

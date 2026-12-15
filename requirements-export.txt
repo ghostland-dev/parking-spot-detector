@@ -1,0 +1,6 @@
+# One-off: export the YOLO models to ONNX (python export_models.py).
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch
+ultralytics
+onnx
+onnxslim

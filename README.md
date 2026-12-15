@@ -1,7 +1,8 @@
-# 🚗 Parking Spot Detector
+# 🅿️ Parking Spot Detector
 
-Upload a photo of a car park and get back how many spots are **free** and **occupied**, with an annotated image.
-Vehicles are detected with **YOLOv8**, and the image processing is done with **OpenCV**. A small **Flask** app serves the web UI and a JSON API.
+Drop any photo of a car park (**aerial or angled, portrait or landscape, cars close up or far away**) and get the number of **free** and **occupied** spots, drawn on the image.
+Two YOLO11 models find the vehicles, rows of parked cars are rebuilt, and every gap that fits a car becomes a free spot.
+It runs **in your browser** (ONNX Runtime Web), and the same engine runs in Python behind a Flask API.
 
 [![Try it in your browser](https://img.shields.io/badge/▶%20Try%20it-GitHub%20Pages-2ea44f)](https://ghostland-dev.github.io/parking-spot-detector/)
 [![Live demo](https://img.shields.io/badge/🤗%20Live%20demo-Hugging%20Face-yellow)](https://huggingface.co/spaces/__HF_USER__/parking-spot-detector)
@@ -9,16 +10,20 @@ Vehicles are detected with **YOLOv8**, and the image processing is done with **O
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB)
 ![License](https://img.shields.io/badge/license-AGPL--3.0-green)
 
+![Rows of parked cars at an angle: occupied spots in red, inferred free spots in green](docs/result.jpg)
+
 ---
 
 ## Try it
 
-**In your browser:** [ghostland-dev.github.io/parking-spot-detector](https://ghostland-dev.github.io/parking-spot-detector/) runs YOLOv8n (exported to ONNX) and the spot scoring in JavaScript. Nothing is uploaded.
+**In your browser:** [ghostland-dev.github.io/parking-spot-detector](https://ghostland-dev.github.io/parking-spot-detector/).
+Pick one of the sample car parks or drop your own photo. Nothing is uploaded: the models (~20 MB) are downloaded once and run on your machine, on the GPU when your browser supports WebGPU.
 
-**Online, no install:** open the [live demo](https://huggingface.co/spaces/__HF_USER__/parking-spot-detector), upload a CCTV-style photo of a car park (taken from a pole or a building, at an angle), and click **Detect parking spots**.
-The demo runs on a free CPU instance. The first request after the Space wakes up can take 30–60 seconds.
+- 🎯 **Guess first:** lock in how many free spots you see, then see if you beat the AI. Close guesses build a streak and earn XP and badges.
+- ✨ **Smart rows**, ▦ **Grid** or ✏️ **Draw**: switch how spots are built. Click any spot to correct it.
+- ⬇ Export the annotated image (PNG) or every spot and vehicle as JSON.
 
-**Locally with Docker:**
+**Locally with Docker** (same page plus the API):
 
 ```bash
 git clone https://github.com/ghostland-dev/parking-spot-detector.git
@@ -32,101 +37,100 @@ docker run -p 7860:7860 parking-spot-detector
 
 ```bash
 python -m venv venv && source venv/bin/activate   # Windows: venv\Scripts\activate
-pip install -r requirements-cpu.txt                # or requirements.txt if you have a CUDA GPU
-python app.py                                      # http://localhost:5000  (python app.py 8080 to change the port)
+pip install -r requirements.txt                    # runtime: Flask, OpenCV, ONNX Runtime
+pip install -r requirements-export.txt             # one-off: PyTorch + Ultralytics to export the models
+python export_models.py                            # writes models/yolo11n.onnx and models/yolo11n-obb.onnx
+python app.py                                      # http://localhost:5000
 ```
-
-The YOLOv8n weights (`yolov8n.pt`, ~6 MB) are downloaded automatically the first time you run a detection.
 
 ## How it works
 
 ```
-image ──► OpenCV preprocessing ──► grid of candidate spots
-      └─► YOLOv8n (COCO) ──► vehicles: car, motorcycle, bus, truck
-                     │
-                     ▼
-     for each spot: occupancy score from the overlap with each vehicle
-                     │
-                     ▼
-     free / occupied + annotated image (dots or rectangles)
+photo ──► YOLO11n (COCO, 640)            cars / motorbikes / buses / trucks seen from the ground or at an angle
+      ├─► YOLO11n-OBB (DOTA aerial, 1024)  rotated "small / large vehicle" boxes seen from above
+      ├─► YOLO11n-OBB zoomed out           close-up drone shots, where cars look bigger than in satellite images
+      └─► zoom-in tiles (when cars look small)  far-away cars on overlapping tiles
+                         │
+                         ▼
+          rotated NMS (polygon IoU) ──► vehicles
+                         │
+                         ▼
+   rows: cars side by side or nose to tail ──► gaps that fit a car = free spots
 ```
 
-1. **Spot layout.** `ParkingDetector.detect_parking_spots_auto()` runs Canny edge detection and a Hough line transform, then splits the image into a grid of candidate spots (4–8 columns × 3–6 rows, sized from the image dimensions).
-2. **Vehicle detection.** `ObjectDetector` runs a pre-trained YOLOv8n model and keeps the COCO vehicle classes (car, motorcycle, bus, truck) above a confidence of 0.15.
-3. **Occupancy score.** For every spot and every vehicle, the score combines:
-   - how much of the spot the vehicle covers (50 %),
-   - IoU between the spot and the vehicle box (25 %),
-   - how close the vehicle is to the spot's centre (15 %),
-   - the YOLO confidence (10 %).
-
-   A spot is marked **occupied** when its score is above `0.12`.
-4. **Output.** The annotated image is drawn with OpenCV (green = free, red = occupied, with a `Free: x/y` summary), and the counts and availability rate are returned.
+1. **Two detectors.** COCO models are trained on photos taken from the ground; they barely see cars from above. The OBB model is trained on aerial images (DOTA) and returns *rotated* boxes, so tilted rows work. Both run on every image, and their detections are merged.
+2. **Any distance.** If vehicles look small in the model input (or nothing is found on a large image), the image is cut into overlapping tiles and each tile is analysed zoomed in (up to ~12 tiles). Close-up aerial photos get an extra zoomed-out pass for the aerial model.
+3. **Rotated NMS.** Overlapping boxes are merged with real polygon intersections (`cv2.intersectConvexConvex` in Python, Sutherland–Hodgman clipping in JavaScript). Boxes crossing a stronger one at another angle (tile artefacts) and tiny outliers are dropped.
+4. **Rows → free spots.** Two vehicles are in the same row when they point the same way and sit side by side, or nose to tail (street parking). Each row is ordered along its main axis, the usual spot pitch is measured from close neighbours (relative to car size, so perspective works), and a gap that fits *n* cars gets *n* free spots, rotated and sized like the cars around it.
+5. **Other layouts.** *Grid* is the original fixed grid; *Draw* and custom spots sent to the API are scored with the original overlap rule: coverage 50 %, IoU 25 %, centre proximity 15 %, YOLO confidence 10 %, occupied above 0.12.
 
 > **Limitations**
-> - Spots come from a regular grid, not from the painted lines. For a fixed camera you can define the real spots yourself with `ParkingDetector.set_parking_spots()`.
-> - YOLOv8n is trained on COCO (photos taken from the ground), so it works best on **angled CCTV-style views**. On straight top-down aerial or drone shots it often finds no cars, and every spot then shows as free. A model fine-tuned on aerial data (for example on the PKLot or CARPK datasets) would fix this.
+> - Free spots are inferred **between** parked cars. Empty spots at the end of a row, or a completely empty car park, can't be guessed from cars alone. Use *Draw* (or send `spots` to the API) for a fixed camera.
+> - YOLO11n is the smallest model: fast, but it misses some cars in difficult light or heavy occlusion. Lower the confidence in *Fine-tune* or swap in a larger model in `export_models.py`.
+> - The sample images are synthetic (drawn by `scripts/make_samples.py`); real photos work the same way.
 
 ## API
 
 | Method | Endpoint | Body | Description |
 |---|---|---|---|
-| `GET` | `/api/health` | – | Health check |
-| `POST` | `/api/detect` | `multipart/form-data`: `image` (file), `auto_detect` (`true`/`false`), `show_vehicles` (`true`/`false`), `style` (`points`/`rectangles`) | Detect spots in an uploaded file |
-| `POST` | `/api/detect/base64` | JSON: `{"image": "<base64>", "auto_detect": true, "style": "points"}` | Same, with a base64 image |
+| `GET` | `/api/health` | – | Health check and the models found |
+| `POST` | `/api/detect` | `multipart/form-data`: `image` (file), `mode` (`rows` / `grid`), `min_conf` (default `0.2`), `spots` (optional JSON list of polygons), `annotate` (`false` to skip the image) | Detect vehicles and spots |
 
 ```bash
-curl -F "image=@parking.jpg" -F "style=rectangles" http://localhost:7860/api/detect
+curl -F "image=@parking.jpg" http://localhost:7860/api/detect
+curl -F "image=@parking.jpg" -F 'spots=[[[100,100],[200,100],[200,220],[100,220]]]' http://localhost:7860/api/detect
 ```
 
-Example response (the base64 image is shortened):
+Example response (shortened):
 
 ```json
 {
   "success": true,
-  "total_spots": 24,
-  "occupied_spots": 15,
-  "available_spots": 9,
-  "availability_rate": 37.5,
-  "vehicles_detected": 17,
-  "spots": [{ "id": 0, "bbox": [0, 0, 250, 150], "occupied": true, "confidence": 0.71 }],
-  "annotated_image": "/9j/4AAQSk..."
+  "total_spots": 73, "available_spots": 28, "occupied_spots": 45, "availability_rate": 38.4,
+  "vehicles_detected": 45, "rows": 4, "tiles": 8, "aerial": true,
+  "spots": [{ "id": 0, "status": "occupied", "occupied": true, "inferred": false, "confidence": 0.81, "polygon": [[...]] }],
+  "vehicles": [{ "label": "small vehicle", "confidence": 0.81, "source": "obb", "polygon": [[...]], "bbox": [x1, y1, x2, y2] }],
+  "annotated_image": "/9j/4AAQSk... (JPEG, base64)"
 }
 ```
 
 ## Project structure
 
 ```
-app.py                Flask app: web UI + REST API
-object_detector.py    YOLOv8 vehicle detector
-parking_detector.py   Spot grid, occupancy scoring, OpenCV drawing
-templates/, static/   Web UI (HTML/CSS/JS)
-frontend/             Optional React UI (served by Flask once built with `npm run build`)
-test_*.py             Detection and system checks
-verify_system.py      Checks that dependencies are installed
-Dockerfile            Image used by the Hugging Face Space
-docs/fr/              Original notes in French
+parking_engine.py        Detection + spot inference (Python, ONNX Runtime)
+app.py                   Flask: serves site/ and the /api/detect API
+export_models.py         Exports YOLO11n and YOLO11n-OBB to ONNX (models/)
+site/                    The web demo (GitHub Pages)
+  index.html             UI: samples, guessing game, viewer, editing, export
+  engine.js              Same engine in JavaScript
+  worker.js              Runs detection in a Web Worker (ONNX Runtime Web, WebGPU or WASM)
+  samples/               Synthetic sample car parks
+  kit/arcade.js          Shared XP / badges / top bar for all the demos
+scripts/make_samples.py  Draws the synthetic samples
+tests/test_engine.py     Geometry, rows, NMS and end-to-end tests
+frontend/                Optional React UI (uses /api/detect)
+Dockerfile               Exports the models, then a small runtime image (Hugging Face Space)
 ```
 
 ## Tests
 
 ```bash
-python verify_system.py                 # dependencies
-python test_detection.py path/to/img.jpg
-python test_system.py
+pip install pytest
+python -m pytest tests          # the end-to-end tests run when models/ exists
 ```
 
 ## Deployment
 
-The live demo is a Docker [Hugging Face Space](https://huggingface.co/docs/hub/spaces-sdks-docker).
-`.github/workflows/sync-to-hf.yml` pushes every commit on `main` to the Space. To enable it, add an `HF_TOKEN` secret (a Hugging Face **write** token) and an `HF_SPACE` variable (for example `__HF_USER__/parking-spot-detector`) in the repository settings.
+- **GitHub Pages:** `.github/workflows/pages.yml` exports the ONNX models and publishes `site/` on every push to `main`.
+- **Hugging Face:** the Docker [Space](https://huggingface.co/docs/hub/spaces-sdks-docker) is synced by `.github/workflows/sync-to-hf.yml` when the repository has an `HF_TOKEN` secret (write token) and an `HF_SPACE` variable (for example `__HF_USER__/parking-spot-detector`).
 
 ## Tech stack
 
-Python · OpenCV · Ultralytics YOLOv8 · PyTorch · Flask · NumPy · React (optional UI) · Docker
+Python · OpenCV · ONNX Runtime (Python and Web) · Ultralytics YOLO11 / YOLO11-OBB · Flask · WebGPU / WebAssembly · Docker
 
 ## License
 
-[AGPL-3.0](LICENSE), the same license as Ultralytics YOLOv8, which this project depends on.
+[AGPL-3.0](LICENSE), the same license as Ultralytics YOLO, which this project depends on.
 
 ---
 

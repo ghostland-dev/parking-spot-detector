@@ -1,9 +1,6 @@
-setuptools>=65.0.0
-opencv-python>=4.8.0
-ultralytics>=8.0.0
-numpy>=1.24.0
-flask>=3.0.0
-flask-cors>=4.0.0
-pillow>=10.0.0
-python-dotenv>=1.0.0
-
+# Runtime: the engine only needs OpenCV, NumPy and ONNX Runtime.
+flask>=3.0
+flask-cors>=4.0
+numpy>=1.24
+opencv-python-headless>=4.8
+onnxruntime>=1.17

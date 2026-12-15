@@ -1,15 +1,15 @@
 ---
 title: Parking Spot Detector
-emoji: 🚗
+emoji: 🅿️
 colorFrom: indigo
 colorTo: green
 sdk: docker
 app_port: 7860
 pinned: false
 license: agpl-3.0
-short_description: Detect free and occupied parking spots with YOLOv8 + OpenCV
+short_description: Free parking spots from any car-park photo with YOLO11 + OBB
 ---
 
-Upload a CCTV-style photo of a car park and get the number of free and occupied spots.
+Drop any car-park photo (aerial or angled, near or far) and get the free and occupied spots. The page runs the models in your browser; `/api/detect` runs the same engine on the server.
 
 Source code and docs: https://github.com/ghostland-dev/parking-spot-detector

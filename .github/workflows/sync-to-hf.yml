@@ -22,5 +22,5 @@ jobs:
           pip install -q -U huggingface_hub
           cp .huggingface/README.md README.md
           hf upload "$HF_SPACE" . . --repo-type space \
-            --exclude ".git/*" --exclude ".github/*" --exclude "docs/*" --exclude "frontend/*" \
+            --exclude ".git/*" --exclude ".github/*" --exclude "docs/*" --exclude "frontend/*" --exclude "site/model/*" --exclude "models/*" --exclude "uploads/*" --exclude "results/*" --exclude "*.pt" --exclude "test_*.jpg" \
             --commit-message "Sync from GitHub ${GITHUB_SHA::7}"

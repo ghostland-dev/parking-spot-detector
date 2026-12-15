@@ -1,22 +1,21 @@
 # Container used by the Hugging Face Space (also works locally).
+
+# 1) Export the YOLO models to ONNX (PyTorch is only needed here).
+FROM python:3.11-slim AS export
+RUN apt-get update && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 && rm -rf /var/lib/apt/lists/*
+WORKDIR /export
+COPY requirements-export.txt export_models.py ./
+RUN pip install --no-cache-dir -r requirements-export.txt && MODEL_DIR=/export/models python export_models.py
+
+# 2) Small runtime image: Flask + OpenCV + ONNX Runtime.
 FROM python:3.11-slim
-
-RUN apt-get update && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 \
-    && rm -rf /var/lib/apt/lists/*
-
 RUN useradd -m -u 1000 user
 WORKDIR /home/user/app
-RUN chown user:user /home/user/app
-
 COPY --chown=user requirements.txt .
-RUN pip install --no-cache-dir torch torchvision --index-url https://download.pytorch.org/whl/cpu \
-    && pip install --no-cache-dir -r requirements.txt gunicorn
-
+RUN pip install --no-cache-dir -r requirements.txt gunicorn
 COPY --chown=user . .
+COPY --from=export --chown=user /export/models ./models
 USER user
-# Download the YOLOv8n weights at build time so the first request is fast.
-RUN python -c "from ultralytics import YOLO; YOLO('yolov8n.pt')"
-
 ENV PORT=7860
 EXPOSE 7860
-CMD ["sh", "-c", "gunicorn -b 0.0.0.0:${PORT} -w 1 --timeout 180 app:app"]
+CMD ["sh", "-c", "gunicorn -b 0.0.0.0:${PORT} -w 1 --threads 4 --timeout 180 app:app"]
