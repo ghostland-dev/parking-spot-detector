@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parking Spot Detector</title>
+<meta name="description" content="Detect cars with YOLOv8 and count free parking spots. Runs in your browser; nothing is uploaded.">
+<style>
+  :root { --bg:#f6f7f9; --panel:#fff; --text:#1c2127; --muted:#5f6b7a; --line:#dde1e6; --accent:#2563eb; --free:#16a34a; --busy:#dc2626; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0f1216; --panel:#171b21; --text:#e8ecf1; --muted:#98a2b0; --line:#2a313a; --accent:#60a5fa; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--bg); color:var(--text); line-height:1.5; }
+  main { max-width:1100px; margin:0 auto; padding:32px 16px 48px; }
+  h1 { margin:0 0 4px; font-size:1.8rem; }
+  .lead { color:var(--muted); margin:0 0 8px; }
+  .note { font-size:.85rem; color:var(--muted); margin:0 0 24px; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:20px; margin-bottom:20px; }
+  .drop { border:2px dashed var(--line); border-radius:10px; padding:28px 16px; text-align:center; cursor:pointer; color:var(--muted); }
+  .drop.over { border-color:var(--accent); color:var(--text); }
+  .row { display:flex; flex-wrap:wrap; gap:12px 20px; align-items:center; margin-top:16px; }
+  label { color:var(--muted); font-size:.9rem; display:flex; gap:8px; align-items:center; }
+  input[type=range] { accent-color:var(--accent); }
+  select { background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:6px; padding:6px 8px; }
+  button { background:var(--accent); color:#fff; border:0; border-radius:6px; padding:10px 18px; font-size:1rem; cursor:pointer; }
+  button.ghost { background:transparent; border:1px solid var(--line); color:var(--text); }
+  button:disabled { opacity:.5; cursor:default; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px; margin-bottom:16px; }
+  .stat { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px 16px; }
+  .stat b { display:block; font-size:1.6rem; font-variant-numeric:tabular-nums; }
+  .stat span { color:var(--muted); font-size:.85rem; }
+  .stat.free b { color:var(--free); } .stat.busy b { color:var(--busy); }
+  canvas { width:100%; height:auto; border-radius:8px; border:1px solid var(--line); display:block; background:#000; }
+  .msg { color:var(--muted); margin-top:12px; min-height:1.5em; } .err { color:var(--busy); }
+  a { color:var(--accent); }
+  footer { color:var(--muted); font-size:.85rem; margin-top:24px; }
+  details { margin-top:8px; } summary { cursor:pointer; color:var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>🅿️ Parking Spot Detector</h1>
+  <p class="lead">Drop a photo of a car park. YOLOv8 finds the vehicles, the image is split into a grid of spots, and each spot is scored as free or occupied.</p>
+  <p class="note">Runs entirely in your browser (YOLOv8n exported to ONNX, run with ONNX Runtime Web). Your photo is never uploaded. Works best on angled CCTV-style views; straight top-down aerial shots are hard for YOLOv8n.</p>
+
+  <div class="panel">
+    <div class="drop" id="drop" tabindex="0" role="button">Click to choose a photo, or drag and drop / paste it here<input type="file" id="file" accept="image/*" hidden></div>
+    <div class="row">
+      <label>Vehicle confidence ≥ <b id="confVal">0.15</b>
+        <input type="range" id="conf" min="0.05" max="0.9" step="0.05" value="0.15"></label>
+      <label>Style
+        <select id="style"><option value="points">Points</option><option value="rectangles">Rectangles</option></select></label>
+      <label><input type="checkbox" id="veh"> Show detected vehicles</label>
+    </div>
+    <div class="row">
+      <button id="go" disabled>Detect</button>
+      <button class="ghost" id="dl" disabled>Download result</button>
+    </div>
+    <div class="msg" id="msg">Loading the model (~12 MB)…</div>
+  </div>
+
+  <div class="stats" id="stats" hidden>
+    <div class="stat"><b id="sTotal">0</b><span>spots</span></div>
+    <div class="stat free"><b id="sFree">0</b><span>free</span></div>
+    <div class="stat busy"><b id="sBusy">0</b><span>occupied</span></div>
+    <div class="stat"><b id="sVeh">0</b><span>vehicles detected</span></div>
+  </div>
+  <canvas id="out" width="16" height="9"></canvas>
+
+  <details>
+    <summary>How a spot is scored</summary>
+    <p class="note">For each spot and each detected vehicle: 50% × share of the spot covered by the vehicle + 25% × IoU + 15% × closeness of the two centres + 10% × YOLO confidence. A spot is occupied when this score is above 0.12. Same logic as <code>parking_detector.py</code>.</p>
+  </details>
+
+  <footer>
+    Source code, the Flask API and the Python version: <a href="https://github.com/ghostland-dev/parking-spot-detector">github.com/ghostland-dev/parking-spot-detector</a> · Model: Ultralytics YOLOv8n (AGPL-3.0)
+  </footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const SIZE = 640;
+const VEHICLES = { 2: 'car', 3: 'motorcycle', 5: 'bus', 7: 'truck' };
+let session = null, img = null, cache = null;
+
+const show = (t, err) => { $('msg').textContent = t; $('msg').className = 'msg' + (err ? ' err' : ''); };
+
+ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';
+ort.InferenceSession.create('model/yolov8n.onnx', { executionProviders: ['wasm'] })
+  .then(s => { session = s; show('Model ready. Choose a photo.'); if (img) $('go').disabled = false; })
+  .catch(e => show('Could not load the model: ' + e.message, true));
+
+$('drop').onclick = () => $('file').click();
+$('drop').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('file').click(); } };
+$('file').onchange = e => pick(e.target.files[0]);
+$('drop').ondragover = e => { e.preventDefault(); $('drop').classList.add('over'); };
+$('drop').ondragleave = () => $('drop').classList.remove('over');
+$('drop').ondrop = e => { e.preventDefault(); $('drop').classList.remove('over'); pick(e.dataTransfer.files[0]); };
+document.addEventListener('paste', e => {
+  const it = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith('image/'));
+  if (it) pick(it.getAsFile());
+});
+$('conf').oninput = e => { $('confVal').textContent = (+e.target.value).toFixed(2); if (cache) render(); };
+$('style').onchange = $('veh').onchange = () => { if (cache) render(); };
+
+function pick(f) {
+  if (!f || !f.type.startsWith('image/')) { show('Please choose an image file.', true); return; }
+  const i = new Image();
+  i.onload = () => {
+    img = i; cache = null;
+    const c = $('out'); c.width = i.naturalWidth; c.height = i.naturalHeight;
+    c.getContext('2d').drawImage(i, 0, 0);
+    $('stats').hidden = true; $('dl').disabled = true; $('go').disabled = !session;
+    show(`${f.name} — ${i.naturalWidth}×${i.naturalHeight}.` + (session ? ' Click “Detect”.' : ' Waiting for the model…'));
+  };
+  i.onerror = () => show('Could not read this image.', true);
+  i.src = URL.createObjectURL(f);
+}
+
+// Letterbox to 640×640 like Ultralytics (grey 114 padding), then HWC RGB -> CHW float.
+function preprocess(image) {
+  const w = image.naturalWidth, h = image.naturalHeight;
+  const r = Math.min(SIZE / w, SIZE / h);
+  const nw = Math.round(w * r), nh = Math.round(h * r);
+  const px = (SIZE - nw) / 2, py = (SIZE - nh) / 2;
+  const c = new OffscreenCanvas(SIZE, SIZE), ctx = c.getContext('2d');
+  ctx.fillStyle = 'rgb(114,114,114)'; ctx.fillRect(0, 0, SIZE, SIZE);
+  ctx.drawImage(image, Math.round(px - 0.1), Math.round(py - 0.1), nw, nh);
+  const d = ctx.getImageData(0, 0, SIZE, SIZE).data, n = SIZE * SIZE;
+  const t = new Float32Array(3 * n);
+  for (let i = 0; i < n; i++) { t[i] = d[i * 4] / 255; t[n + i] = d[i * 4 + 1] / 255; t[2 * n + i] = d[i * 4 + 2] / 255; }
+  return { tensor: new ort.Tensor('float32', t, [1, 3, SIZE, SIZE]), r, px: Math.round(px - 0.1), py: Math.round(py - 0.1), w, h };
+}
+
+const iou = (a, b) => {
+  const ix = Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0]));
+  const iy = Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+  const inter = ix * iy, u = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter;
+  return u > 0 ? inter / u : 0;
+};
+
+// Output is [1, 84, 8400]: 4 box values then 80 class scores per anchor.
+// Keep every candidate >= 0.05 so the confidence slider can re-filter without re-running the model.
+function decode(out, meta) {
+  const data = out.data, N = out.dims[2], C = out.dims[1] - 4, raw = [];
+  for (let i = 0; i < N; i++) {
+    let best = 0, cls = -1;
+    for (let c = 0; c < C; c++) { const s = data[(4 + c) * N + i]; if (s > best) { best = s; cls = c; } }
+    if (best < 0.05) continue;
+    const cx = data[i], cy = data[N + i], bw = data[2 * N + i], bh = data[3 * N + i];
+    const box = [cx - bw / 2, cy - bh / 2, cx + bw / 2, cy + bh / 2].map((v, k) =>
+      Math.min(Math.max((v - (k % 2 ? meta.py : meta.px)) / meta.r, 0), k % 2 ? meta.h : meta.w));
+    raw.push({ box, conf: best, cls });
+  }
+  return raw;
+}
+
+// Per-class NMS at IoU 0.7 (Ultralytics default), vehicles only.
+function vehicles(raw, thr) {
+  const cand = raw.filter(d => d.conf >= thr && d.cls in VEHICLES).sort((a, b) => b.conf - a.conf);
+  const keep = [];
+  for (const d of cand) if (!keep.some(k => k.cls === d.cls && iou(k.box, d.box) > 0.7)) keep.push(d);
+  return keep.slice(0, 300).map(d => ({ bbox: d.box.map(Math.round), confidence: d.conf, class: VEHICLES[d.cls] }));
+}
+
+// Port of ParkingDetector._group_lines_to_spots: a grid of roughly 250×150 px cells.
+function grid(w, h) {
+  const cols = Math.min(Math.max(4, Math.floor(w / 250)), 8), rows = Math.min(Math.max(3, Math.floor(h / 150)), 6);
+  const sw = Math.floor(w / cols), sh = Math.floor(h / rows), spots = [];
+  for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++)
+    if (sw > 20 && sh > 20) spots.push({ id: spots.length, bbox: [j * sw, i * sh, (j + 1) * sw, (i + 1) * sh] });
+  return spots;
+}
+
+// Port of ParkingDetector.check_availability.
+function check(spots, dets) {
+  for (const s of spots) {
+    s.occupied = false; s.confidence = 0;
+    const [x1, y1, x2, y2] = s.bbox, area = (x2 - x1) * (y2 - y1);
+    const scx = (x1 + x2) / 2, scy = (y1 + y2) / 2, diag = Math.hypot(x2 - x1, y2 - y1);
+    for (const v of dets) {
+      const [a1, b1, a2, b2] = v.bbox;
+      const ix1 = Math.max(x1, a1), iy1 = Math.max(y1, b1), ix2 = Math.min(x2, a2), iy2 = Math.min(y2, b2);
+      if (!(ix1 < ix2 && iy1 < iy2)) continue;
+      const inter = (ix2 - ix1) * (iy2 - iy1), coverage = inter / area;
+      const varea = (a2 - a1) * (b2 - b1), union = area + varea - inter, i = union > 0 ? inter / union : 0;
+      const dist = Math.hypot((a1 + a2) / 2 - scx, (b1 + b2) / 2 - scy) / diag;
+      let score = coverage * 0.5 + i * 0.25 + v.confidence * 0.1;
+      if (dist < 0.6) score += (0.6 - dist) / 0.6 * 0.15;
+      if (score > 0.12) { s.occupied = true; s.confidence = Math.max(s.confidence, v.confidence * Math.min(score * 2, 1)); }
+    }
+  }
+  const busy = spots.filter(s => s.occupied).length;
+  return { total: spots.length, busy, free: spots.length - busy, spots };
+}
+
+function render() {
+  const dets = vehicles(cache.raw, +$('conf').value);
+  const res = check(grid(img.naturalWidth, img.naturalHeight), dets);
+  const c = $('out'), ctx = c.getContext('2d'), s = Math.max(1, c.width / 800);
+  ctx.drawImage(img, 0, 0);
+  if ($('veh').checked) {
+    ctx.strokeStyle = '#00c8ff'; ctx.lineWidth = 2 * s;
+    for (const v of dets) { const [a, b, x, y] = v.bbox; ctx.strokeRect(a, b, x - a, y - b); }
+  }
+  ctx.font = `${Math.round(12 * s)}px system-ui, sans-serif`;
+  for (const sp of res.spots) {
+    const [x1, y1, x2, y2] = sp.bbox, col = sp.occupied ? '#dc2626' : '#16a34a';
+    if ($('style').value === 'points') {
+      const cx = (x1 + x2) / 2, cy = (y1 + y2) / 2, r = 10 * s;
+      ctx.beginPath(); ctx.arc(cx, cy, r + 2 * s, 0, 7); ctx.fillStyle = '#fff'; ctx.fill();
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fillStyle = col; ctx.fill();
+    } else {
+      ctx.strokeStyle = col; ctx.lineWidth = 2 * s; ctx.strokeRect(x1 + s, y1 + s, x2 - x1 - 2 * s, y2 - y1 - 2 * s);
+      const label = `#${sp.id} ${sp.occupied ? 'OCCUPIED' : 'FREE'}`, tw = ctx.measureText(label).width;
+      ctx.fillStyle = col; ctx.fillRect(x1 + s, y1 + s, tw + 8 * s, 18 * s);
+      ctx.fillStyle = '#fff'; ctx.fillText(label, x1 + 5 * s, y1 + 14 * s);
+    }
+  }
+  $('sTotal').textContent = res.total; $('sFree').textContent = res.free;
+  $('sBusy').textContent = res.busy; $('sVeh').textContent = dets.length;
+  $('stats').hidden = false; $('dl').disabled = false;
+  show(`${dets.length} vehicle(s) found in ${cache.ms} ms. ${res.free} of ${res.total} spots free (${(res.free / res.total * 100).toFixed(1)}%).`);
+}
+
+$('go').onclick = async () => {
+  $('go').disabled = true; show('Detecting vehicles…');
+  try {
+    await new Promise(r => setTimeout(r, 20));
+    const t0 = performance.now(), meta = preprocess(img);
+    const out = await session.run({ [session.inputNames[0]]: meta.tensor });
+    cache = { raw: decode(out[session.outputNames[0]], meta), ms: Math.round(performance.now() - t0) };
+    render();
+  } catch (e) { show('Error: ' + e.message, true); }
+  $('go').disabled = false;
+};
+
+$('dl').onclick = () => $('out').toBlob(b => {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'parking-result.png'; a.click();
+}, 'image/png');
+</script>
+</body>
+</html>

@@ -3,6 +3,7 @@
 Upload a photo of a car park and get back how many spots are **free** and **occupied**, with an annotated image.
 Vehicles are detected with **YOLOv8**, and the image processing is done with **OpenCV**. A small **Flask** app serves the web UI and a JSON API.
 
+[![Try it in your browser](https://img.shields.io/badge/▶%20Try%20it-GitHub%20Pages-2ea44f)](https://ghostland-dev.github.io/parking-spot-detector/)
 [![Live demo](https://img.shields.io/badge/🤗%20Live%20demo-Hugging%20Face-yellow)](https://huggingface.co/spaces/__HF_USER__/parking-spot-detector)
 [![Showcase](https://img.shields.io/badge/All%20projects-GitHub%20Pages-blue)](https://ghostland-dev.github.io/opencv-projects/)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB)
@@ -11,6 +12,8 @@ Vehicles are detected with **YOLOv8**, and the image processing is done with **O
 ---
 
 ## Try it
+
+**In your browser:** [ghostland-dev.github.io/parking-spot-detector](https://ghostland-dev.github.io/parking-spot-detector/) runs YOLOv8n (exported to ONNX) and the spot scoring in JavaScript. Nothing is uploaded.
 
 **Online, no install:** open the [live demo](https://huggingface.co/spaces/__HF_USER__/parking-spot-detector), upload a CCTV-style photo of a car park (taken from a pole or a building, at an angle), and click **Detect parking spots**.
 The demo runs on a free CPU instance. The first request after the Space wakes up can take 30–60 seconds.
