@@ -340,6 +340,13 @@
       var st = el("style"); st.textContent = CSS; document.head.appendChild(st);
       var root = document.documentElement.style;
       if (opts.accent) root.setProperty("--ar-accent", opts.accent);
+      // Favicon: the project's icon in its accent colour, unless the page has its own.
+      if (opts.project && PROJECTS[opts.project] && !document.querySelector('link[rel~="icon"]')) {
+        var fav = el("link"); fav.rel = "icon"; fav.type = "image/svg+xml";
+        fav.href = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' +
+          (opts.accent || "#4f46e5") + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' + ICONS[PROJECTS[opts.project].icon] + "</svg>");
+        document.head.appendChild(fav);
+      }
       toasts = el("div", "ar-toasts"); toasts.setAttribute("aria-live", "polite"); document.body.appendChild(toasts);
       if (opts.bar !== false) {
         bar = el("header", "ar-bar");
