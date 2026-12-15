@@ -1,4 +1,4 @@
-# Container used by the Hugging Face Space (also works locally).
+# Docker image: the web demo and the API on one port (http://localhost:7860).
 
 # 1) Export the YOLO models to ONNX (PyTorch is only needed here).
 FROM python:3.11-slim AS export

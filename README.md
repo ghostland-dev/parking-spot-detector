@@ -5,7 +5,6 @@ Two YOLO11 models find the vehicles, rows of parked cars are rebuilt, and every 
 It runs **in your browser** (ONNX Runtime Web), and the same engine runs in Python behind a Flask API.
 
 [![Try it in your browser](https://img.shields.io/badge/▶%20Try%20it-GitHub%20Pages-2ea44f)](https://ghostland-dev.github.io/parking-spot-detector/)
-[![Live demo](https://img.shields.io/badge/🤗%20Live%20demo-Hugging%20Face-yellow)](https://huggingface.co/spaces/__HF_USER__/parking-spot-detector)
 [![Showcase](https://img.shields.io/badge/All%20projects-GitHub%20Pages-blue)](https://ghostland-dev.github.io/opencv-projects/)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB)
 ![License](https://img.shields.io/badge/license-AGPL--3.0-green)
@@ -109,7 +108,7 @@ site/                    The web demo (GitHub Pages)
 scripts/make_samples.py  Draws the synthetic samples
 tests/test_engine.py     Geometry, rows, NMS and end-to-end tests
 frontend/                Optional React UI (uses /api/detect)
-Dockerfile               Exports the models, then a small runtime image (Hugging Face Space)
+Dockerfile               Exports the models, then a small runtime image
 ```
 
 ## Tests
@@ -122,7 +121,7 @@ python -m pytest tests          # the end-to-end tests run when models/ exists
 ## Deployment
 
 - **GitHub Pages:** `.github/workflows/pages.yml` exports the ONNX models and publishes `site/` on every push to `main`.
-- **Hugging Face:** the Docker [Space](https://huggingface.co/docs/hub/spaces-sdks-docker) is synced by `.github/workflows/sync-to-hf.yml` when the repository has an `HF_TOKEN` secret (write token) and an `HF_SPACE` variable (for example `__HF_USER__/parking-spot-detector`).
+- **Server / API:** `docker build -t parking-spot-detector . && docker run -p 7860:7860 parking-spot-detector` runs the same page plus `/api/detect` on any Docker host.
 
 ## Tech stack
 
